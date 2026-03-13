@@ -1,0 +1,1273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bot Admin Panel</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #1a1a24;
+    --border: #2a2a3a;
+    --accent: #7c6af7;
+    --accent2: #f7706a;
+    --text: #e8e8f0;
+    --text-muted: #6a6a7a;
+    --success: #4af09a;
+    --mono: 'Space Mono', monospace;
+    --sans: 'Syne', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(124,106,247,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(124,106,247,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    min-height: 100vh;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 32px 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .logo {
+    padding: 0 24px 32px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo-mark {
+    width: 36px;
+    height: 36px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 700;
+    color: white;
+    margin-bottom: 12px;
+  }
+
+  .logo h1 {
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text);
+  }
+
+  .logo p {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-family: var(--mono);
+    margin-top: 2px;
+  }
+
+  .nav {
+    padding: 24px 12px;
+    flex: 1;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+    transition: all 0.2s;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    margin-bottom: 2px;
+  }
+
+  .nav-item:hover { background: var(--surface2); color: var(--text); }
+  .nav-item.active { background: rgba(124,106,247,0.15); color: var(--accent); }
+
+  .nav-item svg { width: 16px; height: 16px; }
+
+  .sidebar-footer {
+    padding: 24px;
+    border-top: 1px solid var(--border);
+  }
+
+  .status-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--success);
+  }
+
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    background: var(--success);
+    border-radius: 50%;
+    box-shadow: 0 0 8px var(--success);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  /* Main content */
+  .main {
+    padding: 40px 48px;
+    overflow-y: auto;
+  }
+
+  .page { display: none; }
+  .page.active { display: block; }
+
+  .page-header {
+    margin-bottom: 40px;
+  }
+
+  .page-header h2 {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  .page-header p {
+    color: var(--text-muted);
+    margin-top: 6px;
+    font-size: 14px;
+    font-family: var(--mono);
+  }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 28px;
+    margin-bottom: 24px;
+  }
+
+  .card-title {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--text-muted);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .card-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* Form elements */
+  .form-group { margin-bottom: 20px; }
+
+  label {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+
+  input[type="text"],
+  input[type="password"],
+  input[type="number"],
+  textarea {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13px;
+    transition: border-color 0.2s;
+    outline: none;
+    resize: vertical;
+  }
+
+  input:focus, textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(124,106,247,0.1);
+  }
+
+  textarea { min-height: 180px; line-height: 1.6; }
+
+  .hint {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 6px;
+    font-family: var(--mono);
+  }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 24px;
+    border-radius: 8px;
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: white;
+  }
+  .btn-primary:hover { background: #8f7ef9; transform: translateY(-1px); }
+
+  .btn-secondary {
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+  .btn-danger {
+    background: rgba(247,112,106,0.15);
+    color: var(--accent2);
+    border: 1px solid rgba(247,112,106,0.3);
+  }
+  .btn-danger:hover { background: rgba(247,112,106,0.25); }
+
+  /* Stats grid */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 24px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--accent);
+  }
+
+  .stat-value {
+    font-size: 36px;
+    font-weight: 800;
+    font-family: var(--mono);
+    color: var(--text);
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+
+  .stat-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-muted);
+    font-weight: 700;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 32px;
+    right: 32px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 20px;
+    font-size: 13px;
+    font-family: var(--mono);
+    transform: translateY(80px);
+    opacity: 0;
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.success { border-color: var(--success); color: var(--success); }
+  .toast.error { border-color: var(--accent2); color: var(--accent2); }
+
+  /* Webhook section */
+  .code-block {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 20px;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.7;
+    color: #a8e6cf;
+    overflow-x: auto;
+    position: relative;
+  }
+
+  .copy-btn {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-family: var(--mono);
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .copy-btn:hover { color: var(--accent); border-color: var(--accent); }
+
+  /* Login overlay */
+  #login-overlay {
+    position: fixed;
+    inset: 0;
+    background: var(--bg);
+    z-index: 999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .login-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 48px;
+    width: 400px;
+  }
+
+  .login-box h2 {
+    font-size: 22px;
+    font-weight: 800;
+    margin-bottom: 6px;
+  }
+
+  .login-box p {
+    color: var(--text-muted);
+    font-size: 13px;
+    font-family: var(--mono);
+    margin-bottom: 32px;
+  }
+
+  .login-error {
+    color: var(--accent2);
+    font-size: 12px;
+    font-family: var(--mono);
+    margin-top: 12px;
+    display: none;
+  }
+
+  .divider { height: 1px; background: var(--border); margin: 24px 0; }
+
+  select {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13px;
+    transition: border-color 0.2s;
+    outline: none;
+    appearance: none;
+    cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236a6a7a' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    padding-right: 36px;
+  }
+  select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(124,106,247,0.1); }
+
+  /* Sessions table */
+  .sessions-table { width: 100%; border-collapse: collapse; }
+  .sessions-table th {
+    text-align: left;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-muted);
+    padding: 0 16px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .sessions-table td {
+    padding: 14px 16px;
+    font-family: var(--mono);
+    font-size: 12px;
+    border-bottom: 1px solid rgba(42,42,58,0.5);
+    vertical-align: middle;
+  }
+  .sessions-table tr:last-child td { border-bottom: none; }
+  .sessions-table tr:hover td { background: rgba(124,106,247,0.04); }
+  .session-id { color: var(--accent); }
+  .sessions-empty {
+    text-align: center;
+    padding: 48px;
+    color: var(--text-muted);
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+
+  /* Logout btn */
+  .btn-logout {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 6px;
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 12px;
+  }
+  .btn-logout:hover { background: rgba(247,112,106,0.1); color: var(--accent2); }
+  .btn-logout svg { width: 14px; height: 14px; }
+</style>
+</head>
+<body>
+
+<!-- Login overlay -->
+<div id="login-overlay">
+  <div class="login-box">
+    <div class="logo-mark">AI</div>
+    <h2>Admin Access</h2>
+    <p>Enter your credentials to continue</p>
+    <div class="form-group">
+      <label>Password</label>
+      <input type="password" id="login-pass" placeholder="Enter admin password" autofocus>
+    </div>
+    <button class="btn btn-primary" style="width:100%" onclick="doLogin()">Access Panel</button>
+    <div class="login-error" id="login-error">Invalid credentials. Try again.</div>
+  </div>
+</div>
+
+<div class="layout">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-mark">AI</div>
+      <h1>Bot Admin</h1>
+      <p>Virtual Assistant</p>
+    </div>
+    <nav class="nav">
+      <div class="nav-item active" onclick="showPage('overview', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+        Overview
+      </div>
+      <div class="nav-item" onclick="showPage('instructions', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        Instructions
+      </div>
+      <div class="nav-item" onclick="showPage('settings', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        Settings
+      </div>
+      <div class="nav-item" onclick="showPage('ai', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.22 4.22l2.12 2.12M17.66 17.66l2.12 2.12M2 12h3M19 12h3M4.22 19.78l2.12-2.12M17.66 6.34l2.12-2.12"/></svg>
+        AI Model
+      </div>
+      <div class="nav-item" onclick="showPage('sessions', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        Sessions
+      </div>
+      <div class="nav-item" onclick="showPage('database', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+        Database
+      </div>
+      <div class="nav-item" onclick="showPage('webhook', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+        Webhook
+      </div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="status-badge">
+        <div class="status-dot"></div>
+        Bot Online
+      </div>
+      <button class="btn-logout" onclick="logout()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        Logout
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+
+    <!-- Overview -->
+    <div class="page active" id="page-overview">
+      <div class="page-header">
+        <h2>Overview</h2>
+        <p>Live stats for your virtual assistant</p>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-value" id="stat-sessions">—</div>
+          <div class="stat-label">Active Sessions</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="stat-messages">—</div>
+          <div class="stat-label">Total Messages</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="stat-model">—</div>
+          <div class="stat-label">Model</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Current Bot Identity</div>
+        <div class="form-row">
+          <div>
+            <label>Bot Name</label>
+            <div style="font-family: var(--mono); font-size:14px; color: var(--accent)" id="overview-name">—</div>
+          </div>
+          <div>
+            <label>Welcome Message</label>
+            <div style="font-family: var(--mono); font-size:13px; color: var(--text-muted)" id="overview-welcome">—</div>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div>
+          <label>System Prompt Preview</label>
+          <div style="font-family: var(--mono); font-size:12px; color: var(--text-muted); line-height:1.6" id="overview-prompt">—</div>
+        </div>
+      </div>
+      <button class="btn btn-secondary" onclick="loadStats()">↻ Refresh</button>
+    </div>
+
+    <!-- Instructions -->
+    <div class="page" id="page-instructions">
+      <div class="page-header">
+        <h2>Bot Instructions</h2>
+        <p>Define how your assistant thinks and behaves</p>
+      </div>
+      <div class="card">
+        <div class="card-title">System Prompt</div>
+        <div class="form-group">
+          <label>Instructions</label>
+          <textarea id="system-prompt" placeholder="You are a helpful virtual assistant for [Company Name]. Your role is to...&#10;&#10;Guidelines:&#10;- Always be friendly and professional&#10;- If you don't know something, say so&#10;- Keep responses concise"></textarea>
+          <div class="hint">This is the core instruction set Claude follows. Be specific about tone, restrictions, and knowledge scope.</div>
+        </div>
+        <button class="btn btn-primary" onclick="saveInstructions()">Save Instructions</button>
+      </div>
+    </div>
+
+    <!-- Settings -->
+    <div class="page" id="page-settings">
+      <div class="page-header">
+        <h2>Bot Settings</h2>
+        <p>Configure identity, limits, and access</p>
+      </div>
+      <div class="card">
+        <div class="card-title">Identity</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Bot Name</label>
+            <input type="text" id="bot-name" placeholder="e.g. Alex, Aria, Assistant">
+          </div>
+          <div class="form-group">
+            <label>Welcome Message</label>
+            <input type="text" id="welcome-message" placeholder="Hello! How can I help?">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>AI Model</label>
+          <select id="model-select">
+            <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+            <option value="gemini-2.5-pro">gemini-2.5-pro</option>
+            <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+            <option value="gemini-2.0-flash-lite">gemini-2.0-flash-lite</option>
+          </select>
+          <div class="hint">The Gemini model used for all chat responses.</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Limits</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Max Conversation History</label>
+            <input type="number" id="max-history" min="4" max="100" placeholder="20">
+            <div class="hint">Messages kept per session (higher = more memory, more cost)</div>
+          </div>
+          <div class="form-group">
+            <label>Max Response Tokens</label>
+            <input type="number" id="max-tokens" min="256" max="4096" placeholder="1024">
+            <div class="hint">Max length of each reply</div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Security</div>
+        <div class="form-group">
+          <label>New Admin Password (leave blank to keep current)</label>
+          <input type="password" id="new-password" placeholder="Enter new password…">
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="saveSettings()">Save Settings</button>
+    </div>
+
+    <!-- AI Model -->
+    <div class="page" id="page-ai">
+      <div class="page-header">
+        <h2>AI Model</h2>
+        <p>Configure your AI provider, model, and API credentials</p>
+      </div>
+      <div class="card">
+        <div class="card-title">Provider</div>
+        <div class="form-group">
+          <label>AI Engine</label>
+          <select id="ai-provider" onchange="onProviderChange()">
+            <option value="google">Google Gemini</option>
+            <option value="anthropic">Anthropic</option>
+            <option value="xai">xAI (Grok)</option>
+            <option value="openai">OpenAI</option>
+          </select>
+        </div>
+        <div id="ai-console-hint" style="display:flex;align-items:center;gap:8px;padding:10px 12px;background:rgba(124,106,247,0.08);border-radius:8px;font-size:13px;margin-top:4px">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:15px;height:15px;flex-shrink:0;color:var(--accent)"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <span id="ai-console-text">Get your API key from <a id="ai-console-link" href="#" target="_blank" style="color:var(--accent);font-weight:500">Google AI Studio</a></span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Connection</div>
+        <div class="form-group">
+          <label>Host URL</label>
+          <input type="text" id="ai-host" placeholder="https://generativelanguage.googleapis.com">
+          <div class="hint">Auto-populated for each provider. Edit only if using a proxy or custom gateway.</div>
+        </div>
+        <div class="form-group">
+          <label id="ai-key-label">Gemini API Key</label>
+          <div style="position:relative">
+            <input type="password" id="ai-key" placeholder="Enter API Key" style="padding-right:44px">
+            <button onclick="toggleAiKeyVisibility()" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--text-muted);padding:0;display:flex" title="Show/Hide">
+              <svg id="ai-key-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Model</label>
+          <select id="ai-model"></select>
+          <div class="hint">The model used for all chat responses.</div>
+        </div>
+        <div style="display:flex;gap:10px;margin-top:8px">
+          <button class="btn btn-secondary" onclick="testAiConnection()">Test Connection</button>
+          <button class="btn btn-primary" onclick="saveAiConfig()">Save</button>
+        </div>
+        <div id="ai-test-result" style="margin-top:12px;font-size:13px;display:none"></div>
+      </div>
+    </div>
+
+    <!-- Sessions -->
+    <div class="page" id="page-sessions">
+      <div class="page-header">
+        <h2>Active Sessions</h2>
+        <p>Live conversation sessions in memory</p>
+      </div>
+      <div class="card">
+        <div class="card-title">Sessions</div>
+        <div id="sessions-list">
+          <div class="sessions-empty">Loading…</div>
+        </div>
+      </div>
+      <button class="btn btn-danger" onclick="clearAllSessions()">Clear All Sessions</button>
+    </div>
+
+    <!-- Database -->
+    <div class="page" id="page-database">
+      <div class="page-header">
+        <h2>Database Memory</h2>
+        <p>Store chat history in PostgreSQL for persistent memory across restarts</p>
+      </div>
+      <div class="card">
+        <div class="card-title">Connection Status</div>
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px">
+          <div id="db-status-dot" style="width:10px;height:10px;border-radius:50%;background:var(--text-muted)"></div>
+          <span id="db-status-text" style="font-size:13px;color:var(--text-muted)">Not connected — using in-memory sessions</span>
+        </div>
+        <div class="form-group">
+          <label>
+            <input type="checkbox" id="db-enabled" style="width:auto;margin-right:8px;accent-color:var(--accent)">
+            Enable PostgreSQL Memory
+          </label>
+          <div class="hint">When enabled, chat history is persisted to your database. Falls back to in-memory if connection fails.</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">PostgreSQL Credentials</div>
+        <div style="display:grid;grid-template-columns:1fr 120px;gap:12px;margin-bottom:12px">
+          <div class="form-group" style="margin:0">
+            <label>Host</label>
+            <input type="text" id="db-host" placeholder="localhost">
+          </div>
+          <div class="form-group" style="margin:0">
+            <label>Port</label>
+            <input type="number" id="db-port" placeholder="5432" value="5432">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Database Name</label>
+          <input type="text" id="db-name" placeholder="chatbot_db">
+        </div>
+        <div class="form-group">
+          <label>Username</label>
+          <input type="text" id="db-user" placeholder="postgres">
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="db-password" placeholder="Enter password">
+        </div>
+        <div style="display:flex;gap:10px;margin-top:8px">
+          <button class="btn btn-secondary" onclick="testDbConnection()">Test Connection</button>
+          <button class="btn" onclick="saveDbConfig()">Save &amp; Connect</button>
+        </div>
+        <div id="db-test-result" style="margin-top:12px;font-size:13px;display:none"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Schema Info</div>
+        <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px">The following table will be created automatically when you connect:</p>
+        <div class="code-block" style="white-space:pre">CREATE TABLE chat_sessions (
+  session_id  TEXT PRIMARY KEY,
+  messages    JSONB NOT NULL DEFAULT '[]',
+  last_active DOUBLE PRECISION NOT NULL
+);</div>
+      </div>
+    </div>
+
+    <!-- Webhook -->
+    <div class="page" id="page-webhook">
+      <div class="page-header">
+        <h2>Webhook & Integration</h2>
+        <p>Connect this bot to your website</p>
+      </div>
+      <div class="card">
+        <div class="card-title">Server URL</div>
+        <p style="font-size:13px; color:var(--text-muted); margin-bottom:12px">The public URL where this server is accessible. Used in the API endpoint and embed snippet below.</p>
+        <div style="display:flex; gap:10px; align-items:center">
+          <input type="text" id="server-url-input" class="form-control" placeholder="http://app.eastwaresolutions.com" style="flex:1">
+          <button class="btn btn-primary" onclick="saveServerUrl()">Save</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Chat API Endpoint</div>
+        <div style="margin-bottom:16px">
+          <label>POST Endpoint</label>
+          <div class="code-block" style="position:relative">
+            POST <span id="api-url"></span>
+            <button class="copy-btn" onclick="copyText(document.getElementById('api-url').textContent)">Copy</button>
+          </div>
+        </div>
+        <div>
+          <label>Request Body (JSON)</label>
+          <div class="code-block">{
+  "message": "Hello, how can you help me?",
+  "session_id": "optional-uuid-for-memory"
+}</div>
+        </div>
+        <div style="margin-top:16px">
+          <label>Response Body (JSON)</label>
+          <div class="code-block">{
+  "reply": "Hi! I'm here to help...",
+  "session_id": "20260312-uuid-keep-for-next-message",
+  "bot_name": "Bell"
+}</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Website Embed Snippet</div>
+        <p style="font-size:13px; color:var(--text-muted); margin-bottom:16px">Paste this into your website's HTML.</p>
+        <div class="code-block" style="position:relative; white-space:pre" id="embed-snippet"></div>
+        <button class="btn btn-secondary" style="margin-top:12px" onclick="copyText(document.getElementById('embed-snippet').textContent)">Copy Snippet</button>
+      </div>
+      <div class="card">
+        <div class="card-title">Rate Limits</div>
+        <p style="font-size:13px; color:var(--text-muted)">Current setting: <strong style="color:var(--text)">20 requests per IP per 60 seconds</strong>. To adjust, edit <code style="color:var(--accent)">app/middleware.py</code>.</p>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+let adminPassword = '';
+
+async function doLogin() {
+  const pass = document.getElementById('login-pass').value;
+  const errEl = document.getElementById('login-error');
+  errEl.style.display = 'none';
+
+  try {
+    const res = await fetch('/admin/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: pass })
+    });
+    if (res.ok) {
+      adminPassword = pass;
+      document.getElementById('login-overlay').style.display = 'none';
+      await loadConfig();
+      await loadStats();
+    } else {
+      errEl.style.display = 'block';
+    }
+  } catch {
+    errEl.textContent = 'Connection error. Is the server running?';
+    errEl.style.display = 'block';
+  }
+}
+
+document.getElementById('login-pass').addEventListener('keydown', e => {
+  if (e.key === 'Enter') doLogin();
+});
+
+function authHeaders() {
+  return {
+    'Content-Type': 'application/json',
+    'X-Admin-Password': adminPassword
+  };
+}
+
+async function loadConfig() {
+  try {
+    const res = await fetch('/admin/config', { headers: authHeaders() });
+    if (!res.ok) return false;
+    const cfg = await res.json();
+    document.getElementById('system-prompt').value = cfg.system_prompt || '';
+    document.getElementById('bot-name').value = cfg.bot_name || '';
+    document.getElementById('welcome-message').value = cfg.welcome_message || '';
+    document.getElementById('max-history').value = cfg.max_history || 20;
+    document.getElementById('max-tokens').value = cfg.max_tokens || 1024;
+    const modelSelect = document.getElementById('model-select');
+    if (cfg.model) {
+      const existing = [...modelSelect.options].find(o => o.value === cfg.model);
+      if (!existing) {
+        const opt = new Option(cfg.model, cfg.model);
+        modelSelect.add(opt);
+      }
+      modelSelect.value = cfg.model;
+    }
+    document.getElementById('overview-name').textContent = cfg.bot_name || '—';
+    document.getElementById('overview-welcome').textContent = cfg.welcome_message || '—';
+    document.getElementById('overview-prompt').textContent = (cfg.system_prompt || '').substring(0, 200) + '…';
+    document.getElementById('stat-model').textContent = cfg.model || '—';
+    const serverUrl = (cfg.server_url || '').replace(/\/$/, '');
+    document.getElementById('server-url-input').value = serverUrl;
+    updateWebhookDisplay(serverUrl);
+    return true;
+  } catch { return false; }
+}
+
+function updateWebhookDisplay(serverUrl) {
+  const url = (serverUrl || '').replace(/\/$/, '') || window.location.origin;
+  document.getElementById('api-url').textContent = url + '/api/chat';
+  document.getElementById('embed-snippet').textContent =
+    `<!-- Chatbot Widget -->\n<div id="chatbot-widget"></div>\n<script src="${url}/static/js/widget.js"><\/script>\n<script>\n  ChatBot.init({\n    apiUrl: '${url}',\n    position: 'bottom-right'\n  });\n<\/script>`;
+}
+
+async function saveServerUrl() {
+  const serverUrl = document.getElementById('server-url-input').value.trim();
+  try {
+    const res = await fetch('/admin/config', { headers: authHeaders() });
+    if (!res.ok) return showToast('Failed to load config', true);
+    const cfg = await res.json();
+    cfg.server_url = serverUrl;
+    const save = await fetch('/admin/config', {
+      method: 'POST',
+      headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+      body: JSON.stringify(cfg)
+    });
+    if (!save.ok) return showToast('Save failed', true);
+    updateWebhookDisplay(serverUrl);
+    showToast('Server URL saved');
+  } catch { showToast('Error saving', true); }
+}
+
+async function loadStats() {
+  try {
+    const res = await fetch('/admin/stats', { headers: authHeaders() });
+    if (!res.ok) return;
+    const data = await res.json();
+    document.getElementById('stat-sessions').textContent = data.active_sessions;
+    document.getElementById('stat-messages').textContent = data.total_messages;
+  } catch {}
+}
+
+async function saveInstructions() {
+  const cfg = await getCurrentConfig();
+  cfg.system_prompt = document.getElementById('system-prompt').value;
+  await postConfig(cfg);
+}
+
+async function saveSettings() {
+  const cfg = await getCurrentConfig();
+  cfg.bot_name = document.getElementById('bot-name').value;
+  cfg.welcome_message = document.getElementById('welcome-message').value;
+  cfg.max_history = parseInt(document.getElementById('max-history').value);
+  cfg.max_tokens = parseInt(document.getElementById('max-tokens').value);
+  cfg.model = document.getElementById('model-select').value;
+  const newPass = document.getElementById('new-password').value;
+  if (newPass) cfg.admin_password = newPass;
+  await postConfig(cfg);
+}
+
+async function getCurrentConfig() {
+  const res = await fetch('/admin/config', { headers: authHeaders() });
+  return await res.json();
+}
+
+async function postConfig(cfg) {
+  try {
+    const res = await fetch('/admin/config', {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify(cfg)
+    });
+    if (res.ok) {
+      showToast('✓ Saved successfully', 'success');
+      loadConfig();
+    } else {
+      showToast('✗ Save failed', 'error');
+    }
+  } catch {
+    showToast('✗ Network error', 'error');
+  }
+}
+
+function showPage(page, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  el.classList.add('active');
+  if (page === 'sessions') loadSessions();
+  if (page === 'database') loadDbConfig();
+  if (page === 'ai') loadAiConfig();
+}
+
+async function loadSessions() {
+  const container = document.getElementById('sessions-list');
+  try {
+    const res = await fetch('/admin/sessions', { headers: authHeaders() });
+    if (!res.ok) return;
+    const data = await res.json();
+    const entries = Object.entries(data);
+    if (entries.length === 0) {
+      container.innerHTML = '<div class="sessions-empty">No active sessions.</div>';
+      return;
+    }
+    container.innerHTML = `
+      <table class="sessions-table">
+        <thead><tr>
+          <th>Session ID</th>
+          <th>Created</th>
+          <th>Messages</th>
+          <th>Last Active</th>
+          <th></th>
+        </tr></thead>
+        <tbody>
+          ${entries.map(([id, meta]) => {
+            const dateMatch = id.match(/^(\d{4})(\d{2})(\d{2})-/);
+            const createdDate = dateMatch ? `${dateMatch[1]}-${dateMatch[2]}-${dateMatch[3]}` : '—';
+            const shortId = dateMatch ? id.substring(9, 17) + '…' : id.substring(0, 8) + '…';
+            const lastActive = new Date(meta.last_active * 1000)
+              .toLocaleString('en-GB', {year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
+            return `
+            <tr>
+              <td class="session-id" title="${id}">${shortId}</td>
+              <td>${createdDate}</td>
+              <td>${meta.message_count}</td>
+              <td>${lastActive}</td>
+              <td><button class="btn btn-danger" style="padding:6px 14px;font-size:11px" onclick="clearSession('${id}')">Clear</button></td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>`;
+  } catch {
+    container.innerHTML = '<div class="sessions-empty">Failed to load sessions.</div>';
+  }
+}
+
+async function clearSession(id) {
+  const res = await fetch('/admin/session/' + id, { method: 'DELETE', headers: authHeaders() });
+  if (res.ok) { showToast('✓ Session cleared', 'success'); loadSessions(); }
+  else showToast('✗ Failed to clear session', 'error');
+}
+
+async function clearAllSessions() {
+  if (!confirm('Clear all active sessions? This cannot be undone.')) return;
+  const res = await fetch('/admin/sessions', { method: 'DELETE', headers: authHeaders() });
+  if (res.ok) { showToast('✓ All sessions cleared', 'success'); loadSessions(); loadStats(); }
+  else showToast('✗ Failed', 'error');
+}
+
+function logout() {
+  adminPassword = '';
+  document.getElementById('login-overlay').style.display = 'flex';
+  document.getElementById('login-pass').value = '';
+  document.getElementById('login-error').style.display = 'none';
+}
+
+function showToast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast ' + type + ' show';
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function copyText(text) {
+  navigator.clipboard.writeText(text.trim());
+  showToast('✓ Copied to clipboard', 'success');
+}
+
+// ── AI Model ──────────────────────────────────────────────────────────────
+const AI_PROVIDERS = {
+  google:    { label: 'Google Gemini', defaultHost: 'https://generativelanguage.googleapis.com', consoleUrl: 'https://aistudio.google.com/', consoleName: 'Google AI Studio',   keyLabel: 'Gemini API Key',    models: ['gemini-2.5-flash','gemini-2.5-pro','gemini-2.0-flash','gemini-2.0-flash-lite'] },
+  anthropic: { label: 'Anthropic',     defaultHost: 'https://api.anthropic.com',                 consoleUrl: 'https://console.anthropic.com/', consoleName: 'Anthropic Console', keyLabel: 'Anthropic API Key', models: ['claude-opus-4-5','claude-sonnet-4-5','claude-haiku-4-5'] },
+  xai:       { label: 'xAI (Grok)',    defaultHost: 'https://api.x.ai',                          consoleUrl: 'https://console.x.ai/',          consoleName: 'xAI Console',       keyLabel: 'xAI API Key',       models: ['grok-3','grok-3-mini','grok-2-1212'] },
+  openai:    { label: 'OpenAI',        defaultHost: 'https://api.openai.com',                    consoleUrl: 'https://platform.openai.com/api-keys', consoleName: 'OpenAI Platform', keyLabel: 'OpenAI API Key', models: ['gpt-4o','gpt-4o-mini','gpt-4-turbo','gpt-3.5-turbo'] }
+};
+
+function onProviderChange() {
+  const id = document.getElementById('ai-provider').value;
+  const p = AI_PROVIDERS[id];
+  if (!p) return;
+  document.getElementById('ai-host').value = p.defaultHost;
+  document.getElementById('ai-key-label').textContent = p.keyLabel;
+  document.getElementById('ai-console-link').textContent = p.consoleName;
+  document.getElementById('ai-console-link').href = p.consoleUrl;
+  const modelSel = document.getElementById('ai-model');
+  modelSel.innerHTML = p.models.map(m => `<option value="${m}">${m}</option>`).join('');
+}
+
+function toggleAiKeyVisibility() {
+  const input = document.getElementById('ai-key');
+  const eye = document.getElementById('ai-key-eye');
+  if (input.type === 'password') {
+    input.type = 'text';
+    eye.innerHTML = '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>';
+  } else {
+    input.type = 'password';
+    eye.innerHTML = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
+  }
+}
+
+async function loadAiConfig() {
+  try {
+    const res = await fetch('/admin/ai/config', { headers: authHeaders() });
+    if (!res.ok) return;
+    const cfg = await res.json();
+    const provider = cfg.provider || 'google';
+    document.getElementById('ai-provider').value = provider;
+    onProviderChange();
+    document.getElementById('ai-host').value = cfg.host || AI_PROVIDERS[provider]?.defaultHost || '';
+    document.getElementById('ai-key').value = cfg.api_key || '';
+    // Set model — add custom option if not in list
+    const modelSel = document.getElementById('ai-model');
+    if (cfg.model && ![...modelSel.options].find(o => o.value === cfg.model)) {
+      modelSel.add(new Option(cfg.model, cfg.model));
+    }
+    if (cfg.model) modelSel.value = cfg.model;
+  } catch (e) { console.error('loadAiConfig', e); }
+}
+
+async function saveAiConfig() {
+  const body = {
+    provider: document.getElementById('ai-provider').value,
+    api_key: document.getElementById('ai-key').value,
+    host: document.getElementById('ai-host').value,
+    model: document.getElementById('ai-model').value
+  };
+  try {
+    const res = await fetch('/admin/ai/config', { method: 'POST', headers: { ...authHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const data = await res.json();
+    showToast(res.ok ? data.message : (data.detail || 'Save failed'), res.ok ? 'success' : 'error');
+  } catch (e) { showToast('Save failed', 'error'); }
+}
+
+async function testAiConnection() {
+  const resultEl = document.getElementById('ai-test-result');
+  resultEl.style.display = 'block';
+  resultEl.style.color = 'var(--text-muted)';
+  resultEl.textContent = 'Testing connection…';
+  const body = {
+    provider: document.getElementById('ai-provider').value,
+    api_key: document.getElementById('ai-key').value,
+    host: document.getElementById('ai-host').value,
+    model: document.getElementById('ai-model').value
+  };
+  try {
+    const res = await fetch('/admin/ai/test', { method: 'POST', headers: { ...authHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const data = await res.json();
+    resultEl.style.color = data.success ? 'var(--success)' : 'var(--error)';
+    resultEl.textContent = (data.success ? '✓ ' : '✗ ') + data.message;
+  } catch (e) {
+    resultEl.style.color = 'var(--error)';
+    resultEl.textContent = '✗ Request failed';
+  }
+}
+
+async function loadDbConfig() {
+  try {
+    const res = await fetch('/admin/db/config', { headers: authHeaders() });
+    if (!res.ok) return;
+    const cfg = await res.json();
+    document.getElementById('db-enabled').checked = cfg.enabled || false;
+    document.getElementById('db-host').value = cfg.host || 'localhost';
+    document.getElementById('db-port').value = cfg.port || 5432;
+    document.getElementById('db-name').value = cfg.name || '';
+    document.getElementById('db-user').value = cfg.user || '';
+    document.getElementById('db-password').value = cfg.password || '';
+    await refreshDbStatus();
+  } catch {}
+}
+
+async function refreshDbStatus() {
+  try {
+    const res = await fetch('/admin/db/status', { headers: authHeaders() });
+    if (!res.ok) return;
+    const { connected } = await res.json();
+    const dot = document.getElementById('db-status-dot');
+    const txt = document.getElementById('db-status-text');
+    dot.style.background = connected ? 'var(--success)' : 'var(--text-muted)';
+    txt.style.color = connected ? 'var(--success)' : 'var(--text-muted)';
+    txt.textContent = connected ? 'Connected to PostgreSQL — sessions persisted' : 'Not connected — using in-memory sessions';
+  } catch {}
+}
+
+function getDbFormValues() {
+  return {
+    enabled: document.getElementById('db-enabled').checked,
+    host: document.getElementById('db-host').value.trim(),
+    port: parseInt(document.getElementById('db-port').value) || 5432,
+    name: document.getElementById('db-name').value.trim(),
+    user: document.getElementById('db-user').value.trim(),
+    password: document.getElementById('db-password').value
+  };
+}
+
+async function testDbConnection() {
+  const resultEl = document.getElementById('db-test-result');
+  resultEl.style.display = 'block';
+  resultEl.style.color = 'var(--text-muted)';
+  resultEl.textContent = 'Testing connection…';
+  try {
+    const res = await fetch('/admin/db/test', {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify(getDbFormValues())
+    });
+    const data = await res.json();
+    if (data.ok) {
+      resultEl.style.color = 'var(--success)';
+      resultEl.textContent = '✓ Connection successful';
+    } else {
+      resultEl.style.color = 'var(--accent2)';
+      resultEl.textContent = '✗ ' + (data.error || 'Connection failed');
+    }
+  } catch {
+    resultEl.style.color = 'var(--accent2)';
+    resultEl.textContent = '✗ Network error';
+  }
+}
+
+async function saveDbConfig() {
+  try {
+    const res = await fetch('/admin/db/config', {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify(getDbFormValues())
+    });
+    const data = await res.json();
+    if (res.ok) {
+      showToast('✓ ' + data.message, data.message.includes('failed') ? 'error' : 'success');
+      await refreshDbStatus();
+    } else {
+      showToast('✗ Save failed', 'error');
+    }
+  } catch {
+    showToast('✗ Network error', 'error');
+  }
+}
+</script>
+</body>
+</html>
